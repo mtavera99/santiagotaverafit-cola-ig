@@ -1,0 +1,40 @@
+name: Cola de Instagram
+# Publica en IG los reels cuya hora (Colombia, UTC-5) ya llegó. Corre cada 15 min en las franjas
+# 6:00–9:45 a. m. y 5:00–9:45 p. m. de Colombia (11–14 y 22–02 UTC). GitHub puede retrasar el cron unos minutos.
+on:
+  schedule:
+    - cron: '*/15 11-14 * * *'
+    - cron: '*/15 22-23 * * *'
+    - cron: '*/15 0-2 * * *'
+  workflow_dispatch:
+    inputs:
+      seco:
+        description: 'Prueba en seco (no publica)'
+        type: boolean
+        default: false
+concurrency: cola-ig
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Publicar lo que ya está en hora
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          META_IG_ID: ${{ secrets.META_IG_ID }}
+          SECO: ${{ inputs.seco && '1' || '' }}
+        run: node cola-ig-nube.js
+      - name: Guardar estado de la cola
+        run: |
+          if ! git diff --quiet cola.tsv; then
+            git config user.name "cola-ig-bot"
+            git config user.email "cola-ig-bot@users.noreply.github.com"
+            git commit -am "Cola IG: estado actualizado"
+            git push
+          fi
