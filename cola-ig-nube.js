@@ -42,6 +42,7 @@ async function publicar(fbId, caption) {
 
 (async () => {
   if (!TOKEN || !IG) throw new Error('Faltan META_PAGE_TOKEN / META_IG_ID');
+  const yo = await api('GET', `${G}/${IG}?fields=username`); console.log(`IG @${yo.username}: token OK`);
   const lineas = fs.readFileSync(COLA, 'utf8').split('\n');
   let cambios = 0;
   for (let i = 0; i < lineas.length; i++) {
