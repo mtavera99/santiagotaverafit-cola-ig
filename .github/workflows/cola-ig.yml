@@ -1,10 +1,10 @@
 name: Cola de Instagram
-# Publica en IG los reels cuya hora (Colombia, UTC-5) ya llegó. Corre cada 15 min en las franjas
-# 6:00–9:45 a. m. y 5:00–9:45 p. m. de Colombia (11–14 y 22–02 UTC). GitHub puede retrasar el cron unos minutos.
+# Publica en IG los reels de cola.tsv a su hora (Colombia, UTC-5).
+# Corre de 2:00 a 9:45 a. m. y de 1:00 a 9:45 p. m. de Colombia. GitHub se salta corridas: la que llegue antes espera adentro hasta la hora exacta (MAX_ESPERA_MIN).
 on:
   schedule:
-    - cron: '7,22,37,52 11-14 * * *'
-    - cron: '7,22,37,52 22-23 * * *'
+    - cron: '7,22,37,52 7-14 * * *'
+    - cron: '7,22,37,52 18-23 * * *'
     - cron: '7,22,37,52 0-2 * * *'
   workflow_dispatch:
     inputs:
@@ -43,5 +43,5 @@ jobs:
             git config user.name "cola-ig-bot"
             git config user.email "cola-ig-bot@users.noreply.github.com"
             git commit -am "Cola IG: estado actualizado"
-            git push
+            git pull --rebase -q && git push
           fi
