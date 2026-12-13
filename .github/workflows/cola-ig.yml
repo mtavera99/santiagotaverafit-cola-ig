@@ -3,9 +3,9 @@ name: Cola de Instagram
 # 6:00–9:45 a. m. y 5:00–9:45 p. m. de Colombia (11–14 y 22–02 UTC). GitHub puede retrasar el cron unos minutos.
 on:
   schedule:
-    - cron: '*/15 11-14 * * *'
-    - cron: '*/15 22-23 * * *'
-    - cron: '*/15 0-2 * * *'
+    - cron: '7,22,37,52 11-14 * * *'
+    - cron: '7,22,37,52 22-23 * * *'
+    - cron: '7,22,37,52 0-2 * * *'
   workflow_dispatch:
     inputs:
       seco:
@@ -22,7 +22,7 @@ permissions:
 jobs:
   publicar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,6 +34,7 @@ jobs:
           META_IG_ID: ${{ secrets.META_IG_ID }}
           SECO: ${{ inputs.seco && '1' || '' }}
           GH_TOKEN: ${{ github.token }}
+          MAX_ESPERA_MIN: ${{ vars.MAX_ESPERA_MIN || '25' }}
           SOLO_CONTENEDOR: ${{ inputs.prueba && '1' || '' }}
         run: node cola-ig-nube.js
       - name: Guardar estado de la cola

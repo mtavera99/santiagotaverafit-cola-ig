@@ -71,9 +71,26 @@ async function publicar(fbId, caption, slug) {
   return info.permalink;
 }
 
+// El cron de GitHub se atrasa o se salta corridas: si el próximo pendiente sale dentro de MAX_ESPERA_MIN,
+// esta corrida espera adentro hasta la hora exacta y lo publica.
+async function esperarProximo() {
+  if (process.env.SOLO_CONTENEDOR || SECO) return;
+  const max = Number(process.env.MAX_ESPERA_MIN || 0) * 60e3; if (!max) return;
+  const horas = fs.readFileSync(COLA, 'utf8').split('\n').map(l => l.split('\t'))
+    .filter(c => c.length >= 4 && !c[0].startsWith('#') && c[3] === 'pendiente')
+    .map(c => new Date(c[0].replace(' ', 'T') + ':00-05:00').getTime());
+  const ahora = AHORA().getTime();
+  if (horas.some(h => h <= ahora)) return; // ya hay algo en hora
+  const prox = Math.min(...horas.filter(h => h > ahora));
+  if (!isFinite(prox) || prox - ahora > max) return;
+  console.log(`⏳ espero ${Math.round((prox - ahora) / 60e3)} min hasta el próximo reel`);
+  await sleep(prox - ahora + 20e3);
+}
+
 (async () => {
   if (!TOKEN || !IG) throw new Error('Faltan META_PAGE_TOKEN / META_IG_ID');
   const yo = await api('GET', `${G}/${IG}?fields=username`); console.log(`IG @${yo.username}: token OK`);
+  await esperarProximo();
   const lineas = fs.readFileSync(COLA, 'utf8').split('\n');
   let cambios = 0;
   for (let i = 0; i < lineas.length; i++) {
