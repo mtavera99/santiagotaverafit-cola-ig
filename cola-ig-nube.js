@@ -61,10 +61,13 @@ async function publicar(fbId, caption, slug) {
   if (!buf) { console.log('  ⚠️ sin original en el release; uso la copia de FB (720p)');
     const r0 = await fetch(v.source); if (!r0.ok) throw new Error('bajando video de FB: ' + r0.status);
     buf = Buffer.from(await r0.arrayBuffer()); }
-  const c = await contenedor(caption, cover, buf).catch(e => {
-    if (!cover) throw e; console.log('  ⚠️ con portada falló (' + e.message + '), reintento sin portada');
-    return contenedor(caption, null, buf);
-  });
+  // fallos de subida suelen ser transitorios: 3 intentos con portada antes de rendirse y publicar sin ella
+  let c, err;
+  for (let i = 1; i <= 3 && !c; i++) {
+    c = await contenedor(caption, cover, buf).catch(e => { err = e; console.log(`  ⚠️ intento ${i} falló: ${e.message}`); return null; });
+    if (!c && i < 3) await sleep(20000);
+  }
+  if (!c) { if (!cover) throw err; console.log('  ⚠️ reintento sin portada'); c = await contenedor(caption, null, buf); }
   if (process.env.SOLO_CONTENEDOR) return `contenedor listo ${c.id} (${(buf.length / 1e6).toFixed(1)} MB, portada ${cover ? 'sí' : 'no'})`;
   const p = await api('POST', `${G}/${IG}/media_publish`, { creation_id: c.id });
   const info = await api('GET', `${G}/${p.id}?fields=permalink`);
