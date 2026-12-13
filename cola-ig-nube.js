@@ -80,7 +80,8 @@ async function publicar(fbId, caption, slug) {
     const c = lineas[i].split('\t');
     if (lineas[i].startsWith('#') || c.length < 4 || c[3] !== 'pendiente') continue;
     const hora = new Date(c[0].replace(' ', 'T') + ':00-05:00');
-    if (hora > AHORA()) continue;
+    const PRUEBA = !!process.env.SOLO_CONTENEDOR; // prueba: arma el contenedor del siguiente pendiente, sin publicar ni tocar la cola
+    if (hora > AHORA() && !PRUEBA) continue;
     const ahora = new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota' });
     if (AHORA() - hora > MAX_H * 3600e3) { c[3] = `error ${ahora} (vencido, no se publicó)`; console.log(`⏭️ ${c[2]} vencido`); }
     else {
@@ -88,10 +89,11 @@ async function publicar(fbId, caption, slug) {
       console.log(`[${ahora}] IG → ${c[2]} (FB ${c[1]})`);
       try {
         const r = await publicar(c[1], caption, c[2]); console.log('  ✅ ' + r);
-        if (SECO) continue;
+        if (SECO || PRUEBA) break;
         c[3] = `publicado ${ahora} ${r}`;
       } catch (e) {
         console.log('  ❌ ' + e.message);
+        if (PRUEBA) { process.exitCode = 1; break; }
         // errores transitorios: se reintenta en la siguiente corrida; los demás quedan marcados
         if (!/fetch failed|ETIMEDOUT|ECONNRESET|Request processing failed|unexpected|try again|temporar/i.test(e.message)) c[3] = `error ${ahora} ${e.message.slice(0, 120)}`;
       }

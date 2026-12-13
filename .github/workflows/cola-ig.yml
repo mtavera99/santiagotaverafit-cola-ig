@@ -12,6 +12,10 @@ on:
         description: 'Prueba en seco (no publica)'
         type: boolean
         default: false
+      prueba:
+        description: 'Prueba: arma el contenedor IG del siguiente pendiente sin publicar'
+        type: boolean
+        default: false
 concurrency: cola-ig
 permissions:
   contents: write
@@ -30,6 +34,7 @@ jobs:
           META_IG_ID: ${{ secrets.META_IG_ID }}
           SECO: ${{ inputs.seco && '1' || '' }}
           GH_TOKEN: ${{ github.token }}
+          SOLO_CONTENEDOR: ${{ inputs.prueba && '1' || '' }}
         run: node cola-ig-nube.js
       - name: Guardar estado de la cola
         run: |
