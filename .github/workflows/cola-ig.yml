@@ -29,6 +29,7 @@ jobs:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
           META_IG_ID: ${{ secrets.META_IG_ID }}
           SECO: ${{ inputs.seco && '1' || '' }}
+          GH_TOKEN: ${{ github.token }}
         run: node cola-ig-nube.js
       - name: Guardar estado de la cola
         run: |
