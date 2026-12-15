@@ -95,6 +95,8 @@ async function esperarProximo() {
   if (!TOKEN || !IG) throw new Error('Faltan META_PAGE_TOKEN / META_IG_ID');
   const yo = await api('GET', `${G}/${IG}?fields=username`); console.log(`IG @${yo.username}: token OK`);
   await esperarProximo();
+  // la espera puede durar horas: se trae la cola más reciente (ids de FB reemplazados, filas nuevas)
+  try { require('child_process').execSync('git pull --rebase -q', { cwd: __dirname, stdio: 'inherit' }); } catch (e) { console.log('git pull falló, sigo con la cola local: ' + e.message); }
   const lineas = fs.readFileSync(COLA, 'utf8').split('\n');
   let cambios = 0;
   for (let i = 0; i < lineas.length; i++) {
