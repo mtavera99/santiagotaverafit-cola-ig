@@ -85,9 +85,10 @@ async function esperarProximo() {
   const ahora = AHORA().getTime();
   if (horas.some(h => h <= ahora)) return; // ya hay algo en hora
   const prox = Math.min(...horas.filter(h => h > ahora));
-  if (!isFinite(prox) || prox - ahora > max) return;
-  console.log(`⏳ espero ${Math.round((prox - ahora) / 60e3)} min hasta el próximo reel`);
-  await sleep(prox - ahora + 20e3);
+  if (!isFinite(prox)) return;
+  const ms = Math.min(prox - ahora + 20e3, max); // si falta más de MAX_ESPERA, espero lo máximo y la cadena sigue en la próxima corrida
+  console.log(`⏳ espero ${Math.round(ms / 60e3)} min (próximo reel en ${Math.round((prox - ahora) / 60e3)} min)`);
+  await sleep(ms);
 }
 
 (async () => {
@@ -122,4 +123,7 @@ async function esperarProximo() {
   }
   if (cambios) fs.writeFileSync(COLA, lineas.join('\n'));
   console.log(cambios ? `${cambios} fila(s) actualizadas` : 'Nada por publicar');
+  // cadena: si quedan pendientes, el workflow se relanza solo (no depende del cron de GitHub)
+  const quedan = fs.readFileSync(COLA, 'utf8').split('\n').some(l => l.split('\t')[3] === 'pendiente');
+  if (process.env.GITHUB_OUTPUT && quedan && !SECO && !process.env.SOLO_CONTENEDOR) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'seguir=1\n');
 })().catch(e => { console.error(e.message); process.exit(1); });

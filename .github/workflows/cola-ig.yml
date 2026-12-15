@@ -18,6 +18,7 @@ on:
         default: false
 concurrency: cola-ig
 permissions:
+  actions: write
   contents: write
 jobs:
   publicar:
@@ -29,6 +30,7 @@ jobs:
         with:
           node-version: '20'
       - name: Publicar lo que ya está en hora
+        id: cola
         env:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
           META_IG_ID: ${{ secrets.META_IG_ID }}
@@ -45,3 +47,8 @@ jobs:
             git commit -am "Cola IG: estado actualizado"
             git pull --rebase -q && git push
           fi
+      - name: Relanzar la cadena (espera al próximo reel)
+        if: steps.cola.outputs.seguir == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cola-ig.yml -R ${{ github.repository }}
